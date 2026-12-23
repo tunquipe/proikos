@@ -737,6 +737,128 @@ class ProikosPlugin extends Plugin
         );
     }
 
+    /**
+     * Tamaño máximo permitido para el PDF de términos y condiciones (bytes).
+     */
+    const TERMS_CONDITIONS_MAX_SIZE = 20971520; // 20 MB
+
+    /**
+     * Ruta física del PDF de términos y condiciones subido por el administrador.
+     */
+    public function getTermsConditionsUploadedPath()
+    {
+        return api_get_path(SYS_UPLOAD_PATH).'plugins/proikos/terms/terminos_y_condiciones.pdf';
+    }
+
+    /**
+     * Ruta física del PDF incluido por defecto en el plugin.
+     */
+    public function getTermsConditionsDefaultPath()
+    {
+        return __DIR__.'/files/proikos_terminos_y_condiciones.pdf';
+    }
+
+    /**
+     * Indica si el administrador subió un PDF propio.
+     */
+    public function hasCustomTermsConditions()
+    {
+        return is_file($this->getTermsConditionsUploadedPath());
+    }
+
+    /**
+     * URL pública del PDF vigente (el subido por el admin o, si no existe, el de por defecto).
+     * Incluye ?v=<fecha de modificación> para que el navegador no muestre una versión en caché.
+     */
+    public function getTermsConditionsUrl()
+    {
+        if ($this->hasCustomTermsConditions()) {
+            $url = api_get_path(WEB_UPLOAD_PATH).'plugins/proikos/terms/terminos_y_condiciones.pdf';
+            $path = $this->getTermsConditionsUploadedPath();
+        } else {
+            $url = api_get_path(WEB_PLUGIN_PATH).'proikos/files/proikos_terminos_y_condiciones.pdf';
+            $path = $this->getTermsConditionsDefaultPath();
+        }
+
+        $mtime = @filemtime($path);
+
+        return $mtime ? $url.'?v='.$mtime : $url;
+    }
+
+    /**
+     * Guarda el PDF de términos y condiciones subido desde el formulario.
+     *
+     * @param array $fileData Elemento de $_FILES
+     *
+     * @return true|string true si se guardó, o el mensaje de error
+     */
+    public function saveTermsConditionsPdf($fileData)
+    {
+        if (empty($fileData) || !isset($fileData['error']) || $fileData['error'] === UPLOAD_ERR_NO_FILE) {
+            return 'Debe seleccionar un archivo PDF.';
+        }
+        if ($fileData['error'] === UPLOAD_ERR_INI_SIZE || $fileData['error'] === UPLOAD_ERR_FORM_SIZE) {
+            return 'El archivo supera el tamaño máximo permitido por el servidor.';
+        }
+        if ($fileData['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($fileData['tmp_name'])) {
+            return 'No se pudo recibir el archivo. Intente nuevamente.';
+        }
+        if ($fileData['size'] > self::TERMS_CONDITIONS_MAX_SIZE) {
+            return 'El archivo supera el tamaño máximo de 20 MB.';
+        }
+        if (strtolower(pathinfo($fileData['name'], PATHINFO_EXTENSION)) !== 'pdf') {
+            return 'El archivo debe tener extensión .pdf.';
+        }
+
+        // Verificar que realmente sea un PDF (firma %PDF- al inicio y tipo MIME).
+        $handle = fopen($fileData['tmp_name'], 'rb');
+        $header = $handle ? fread($handle, 5) : '';
+        if ($handle) {
+            fclose($handle);
+        }
+        if ($header !== '%PDF-') {
+            return 'El archivo no es un PDF válido.';
+        }
+        if (function_exists('finfo_open')) {
+            $finfo = finfo_open(FILEINFO_MIME_TYPE);
+            $mime = finfo_file($finfo, $fileData['tmp_name']);
+            finfo_close($finfo);
+            if ($mime !== 'application/pdf') {
+                return 'El archivo no es un PDF válido.';
+            }
+        }
+
+        $target = $this->getTermsConditionsUploadedPath();
+        $dir = dirname($target);
+        if (!is_dir($dir) && !mkdir($dir, api_get_permissions_for_new_directories(), true)) {
+            return 'No se pudo crear la carpeta de destino. Revise los permisos de app/upload.';
+        }
+
+        // Mover primero a un temporal y luego renombrar, para no dejar un PDF a medio escribir.
+        $tmpTarget = $target.'.tmp';
+        if (!move_uploaded_file($fileData['tmp_name'], $tmpTarget)) {
+            return 'No se pudo guardar el archivo. Revise los permisos de app/upload.';
+        }
+        @chmod($tmpTarget, api_get_permissions_for_new_files());
+        if (!rename($tmpTarget, $target)) {
+            @unlink($tmpTarget);
+
+            return 'No se pudo reemplazar el archivo anterior.';
+        }
+
+        return true;
+    }
+
+    /**
+     * Elimina el PDF subido por el admin, volviendo al PDF por defecto del plugin.
+     */
+    public function deleteTermsConditionsPdf()
+    {
+        $path = $this->getTermsConditionsUploadedPath();
+
+        return !is_file($path) || unlink($path);
+    }
+
     public function insertProikosUser($values)
     {
         if (!is_array($values)) {

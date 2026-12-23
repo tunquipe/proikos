@@ -161,7 +161,7 @@ if($action == 'second'){
     $form->addHtml('<div style="display: none;" class="form-check terms_conditions_container">
                           <input name="check_terms_and_conditions" class="form-check-input" type="checkbox" value="1" id="check_terms_and_conditions" ' . ($termsAndConditionsAccepted ? 'checked' : '') . '>
                           <label class="form-check-label" for="check_terms_and_conditions">
-                            <a href="' . api_get_path(WEB_PLUGIN_PATH) . 'proikos/files/proikos_terminos_y_condiciones.pdf" target="_blank" id="link_term_and_conditions">
+                            <a href="' . htmlspecialchars($plugin->getTermsConditionsUrl(), ENT_QUOTES) . '" target="_blank" id="link_term_and_conditions">
                                 ' . $plugin->get_lang('TermsAndConditions') . '
                             </a>
                           </label>
