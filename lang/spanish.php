@@ -132,7 +132,6 @@ $strings['TermsAndConditionsColumn'] = 'Términos y condiciones';
 $strings['TermsAccepted'] = 'Sí';
 $strings['TermsNotAccepted'] = 'No';
 $strings['TermsAcceptedAt'] = 'Fecha de aceptación';
-$strings['TermsRegistrationDate'] = 'Fecha de registro del usuario';
 $strings['PriceUnitAbr'] = 'Precio Unitario';
 $strings['ContratingCompanyUserQuotaTotalPrice'] = 'Precio Total';
 $strings['SessionCategory'] = 'Categoría de la sesión';

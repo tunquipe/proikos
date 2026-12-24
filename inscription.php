@@ -209,7 +209,6 @@ if($action == 'second'){
             goto init_form;
         }
         $values['terms_accepted'] = true;
-        $values['terms_version'] = $termsVersion;
 
         // Validar instruction
         if ($values['instruction'] == '0') {

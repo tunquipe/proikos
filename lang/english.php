@@ -128,7 +128,6 @@ $strings['TermsAndConditionsColumn'] = 'Terms and conditions';
 $strings['TermsAccepted'] = 'Yes';
 $strings['TermsNotAccepted'] = 'No';
 $strings['TermsAcceptedAt'] = 'Acceptance date';
-$strings['TermsRegistrationDate'] = 'User registration date';
 $strings['PriceUnitAbr'] = 'Unit Price';
 $strings['ContratingCompanyUserQuotaTotalPrice'] = 'Total Price';
 $strings['SessionCategory'] = 'Session category';

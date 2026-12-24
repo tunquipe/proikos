@@ -176,10 +176,7 @@ class ProikosPlugin extends Plugin
             department VARCHAR(250) NULL,
             headquarters VARCHAR(250) NULL,
             code_reference VARCHAR(250) NULL,
-            terms_conditions VARCHAR(1) NULL DEFAULT '0',
-            terms_accepted_at DATETIME NULL,
-            terms_accepted_ip VARCHAR(45) NULL,
-            terms_version CHAR(64) NULL
+            terms_conditions VARCHAR(1) NULL DEFAULT '0'
         )";
         Database::query($sql);
 
@@ -802,20 +799,6 @@ class ProikosPlugin extends Plugin
     }
 
     /**
-     * IP desde la que se aceptan los términos, o null si no es una IP válida.
-     */
-    private function getTermsAcceptanceIp(): ?string
-    {
-        foreach ([api_get_real_ip(), $_SERVER['REMOTE_ADDR'] ?? ''] as $ip) {
-            if (filter_var($ip, FILTER_VALIDATE_IP)) {
-                return $ip;
-            }
-        }
-
-        return null;
-    }
-
-    /**
      * Guarda el PDF de términos y condiciones subido desde el formulario.
      *
      * @param array $fileData Elemento de $_FILES
@@ -986,7 +969,6 @@ class ProikosPlugin extends Plugin
         $nameArea = self::getAreaName($values['area']);
         $nameManagement = '-';
         $nameHeadquarters = '-';
-        $termsAccepted = !empty($values['terms_accepted']) && !empty($values['terms_version']);
         $params = [
             'user_id' => $values['user_id'],
             'lastname' => $values['lastname'],
@@ -1007,10 +989,7 @@ class ProikosPlugin extends Plugin
             'department' => $nameManagement,
             'headquarters' => $nameHeadquarters,
             'code_reference' => $values['code_reference'],
-            'terms_conditions' => $termsAccepted ? 1 : 0,
-            'terms_accepted_at' => $termsAccepted ? api_get_utc_datetime() : null,
-            'terms_accepted_ip' => $termsAccepted ? $this->getTermsAcceptanceIp() : null,
-            'terms_version' => $termsAccepted ? $values['terms_version'] : null,
+            'terms_conditions' => !empty($values['terms_accepted']) ? 1 : 0
         ];
 
         $id = Database::insert($table, $params);
@@ -3028,15 +3007,14 @@ class ProikosPlugin extends Plugin
     }
 
     /**
-     * Aceptación de los términos según terms_conditions, terms_accepted_at y registration_date.
-     * Los registros anteriores a terms_accepted_at se dan por aceptados en su fecha de registro.
+     * Aceptación de los términos: se aceptan al registrarse, así que su fecha es la de registro.
      *
      * @return array{accepted: bool, date: string}
      */
     public function getTermsAcceptance(array $row): array
     {
         $accepted = $row['terms_conditions'] == 1;
-        $date = $row['terms_accepted_at'] ?: $row['registration_date'];
+        $date = $row['registration_date'];
 
         return [
             'accepted' => $accepted,
@@ -3054,7 +3032,7 @@ class ProikosPlugin extends Plugin
         $limit = (int) $limit;
         $sql = "SELECT u.id, ppu.user_id, u.firstname, u.lastname, u.username, u.email, ppu.phone, ppu.number_document,
                 ppu.ruc_company, ppu.name_company, ppu.code_reference, ppu.stakeholders,
-                ppu.terms_conditions, ppu.terms_accepted_at, ppu.terms_accepted_ip, u.registration_date
+                ppu.terms_conditions, u.registration_date
                 FROM $tableUser u LEFT JOIN $tableUserProikos ppu ON ppu.user_id = u.id
                 $condition
                 ORDER BY u.lastname, u.firstname
@@ -3086,9 +3064,7 @@ class ProikosPlugin extends Plugin
                 $list[] = [
                     'id' => $row['id'],
                     'terms_accepted' => $terms['accepted'],
-                    'terms_from_registration' => empty($row['terms_accepted_at']),
                     'terms_date' => $terms['date'],
-                    'terms_ip' => $row['terms_accepted_ip'],
                     'name' => $row['firstname'] . ' ' . $row['lastname'],
                     'email' => $row['email'],
                     'username' => $row['username'],
