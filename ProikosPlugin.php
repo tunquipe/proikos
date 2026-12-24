@@ -3027,6 +3027,25 @@ class ProikosPlugin extends Plugin
         return (int) ($row['total'] ?? 0);
     }
 
+    /**
+     * Aceptación de los términos según terms_conditions, terms_accepted_at y registration_date.
+     * Los registros anteriores a terms_accepted_at se dan por aceptados en su fecha de registro.
+     *
+     * @return array{accepted: bool, date: string}
+     */
+    public function getTermsAcceptance(array $row): array
+    {
+        $accepted = $row['terms_conditions'] == 1;
+        $date = $row['terms_accepted_at'] ?: $row['registration_date'];
+
+        return [
+            'accepted' => $accepted,
+            'date' => $accepted && !empty($date)
+                ? api_convert_and_format_date($date, DATE_TIME_FORMAT_SHORT)
+                : '',
+        ];
+    }
+
     public function getUsers($search = '', $offset = 0, $limit = 50) {
         $tableUser = Database::get_main_table(TABLE_MAIN_USER);
         $tableUserProikos = Database::get_main_table(self::TABLE_PROIKOS_USERS);
@@ -3034,7 +3053,8 @@ class ProikosPlugin extends Plugin
         $offset = (int) $offset;
         $limit = (int) $limit;
         $sql = "SELECT u.id, ppu.user_id, u.firstname, u.lastname, u.username, u.email, ppu.phone, ppu.number_document,
-                ppu.ruc_company, ppu.name_company, ppu.code_reference, ppu.stakeholders
+                ppu.ruc_company, ppu.name_company, ppu.code_reference, ppu.stakeholders,
+                ppu.terms_conditions, ppu.terms_accepted_at, ppu.terms_accepted_ip, u.registration_date
                 FROM $tableUser u LEFT JOIN $tableUserProikos ppu ON ppu.user_id = u.id
                 $condition
                 ORDER BY u.lastname, u.firstname
@@ -3061,8 +3081,14 @@ class ProikosPlugin extends Plugin
                     api_get_path(WEB_PLUGIN_PATH)
                 );*/
 
+                $terms = $this->getTermsAcceptance($row);
+
                 $list[] = [
                     'id' => $row['id'],
+                    'terms_accepted' => $terms['accepted'],
+                    'terms_from_registration' => empty($row['terms_accepted_at']),
+                    'terms_date' => $terms['date'],
+                    'terms_ip' => $row['terms_accepted_ip'],
                     'name' => $row['firstname'] . ' ' . $row['lastname'],
                     'email' => $row['email'],
                     'username' => $row['username'],

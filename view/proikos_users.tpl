@@ -47,6 +47,7 @@
         <th>{{ 'NumberDocument'|get_plugin_lang('ProikosPlugin') }}</th>
         <th>{{ 'ContratingCompanyRUC'|get_plugin_lang('ProikosPlugin') }}</th>
         <th>{{ 'ContratingCompanyName'|get_plugin_lang('ProikosPlugin') }}</th>
+        <th>{{ 'TermsAndConditionsColumn'|get_plugin_lang('ProikosPlugin') }}</th>
         <th>{{ 'Actions'|get_plugin_lang('ProikosPlugin') }}</th>
     </tr>
     </thead>
@@ -60,6 +61,14 @@
         <td>{{ user.number_document }}</td>
         <td>{{ user.ruc }}</td>
         <td>{{ user.company }}</td>
+        <td>
+            {% if user.terms_accepted %}
+            <span class="label label-success" title="{{ user.terms_from_registration ? 'TermsRegistrationDate'|get_plugin_lang('ProikosPlugin') : 'IP: ' ~ user.terms_ip|default('-')|e }}">{{ 'TermsAccepted'|get_plugin_lang('ProikosPlugin') }}</span>
+            <br><small class="text-muted">{{ user.terms_date }}</small>
+            {% else %}
+            <span class="label label-default">{{ 'TermsNotAccepted'|get_plugin_lang('ProikosPlugin') }}</span>
+            {% endif %}
+        </td>
         <td>{{ user.actions }}</td>
     </tr>
     {% endfor %}
