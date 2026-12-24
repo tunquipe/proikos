@@ -175,7 +175,11 @@ class ProikosPlugin extends Plugin
             area VARCHAR(250) NULL,
             department VARCHAR(250) NULL,
             headquarters VARCHAR(250) NULL,
-            code_reference VARCHAR(250) NULL
+            code_reference VARCHAR(250) NULL,
+            terms_conditions VARCHAR(1) NULL DEFAULT '0',
+            terms_accepted_at DATETIME NULL,
+            terms_accepted_ip VARCHAR(45) NULL,
+            terms_version CHAR(64) NULL
         )";
         Database::query($sql);
 
@@ -786,6 +790,32 @@ class ProikosPlugin extends Plugin
     }
 
     /**
+     * Versión del PDF vigente: SHA-256 de su contenido, o '' si no se puede leer.
+     */
+    public function getTermsConditionsVersion(): string
+    {
+        $path = $this->hasCustomTermsConditions()
+            ? $this->getTermsConditionsUploadedPath()
+            : $this->getTermsConditionsDefaultPath();
+
+        return is_readable($path) ? (string) hash_file('sha256', $path) : '';
+    }
+
+    /**
+     * IP desde la que se aceptan los términos, o null si no es una IP válida.
+     */
+    private function getTermsAcceptanceIp(): ?string
+    {
+        foreach ([api_get_real_ip(), $_SERVER['REMOTE_ADDR'] ?? ''] as $ip) {
+            if (filter_var($ip, FILTER_VALIDATE_IP)) {
+                return $ip;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Guarda el PDF de términos y condiciones subido desde el formulario.
      *
      * @param array $fileData Elemento de $_FILES
@@ -886,7 +916,8 @@ class ProikosPlugin extends Plugin
             'department' => '-',
             'headquarters' => '-',
             'code_reference' => $values['code_reference'],
-            'terms_conditions' => 1
+            // Alta hecha por un administrador: el usuario no aceptó los términos.
+            'terms_conditions' => 0
         ];
 
         $id = Database::insert($table, $params);
@@ -919,8 +950,7 @@ class ProikosPlugin extends Plugin
             'area' => $values['area'],
             'department' => '-',
             'headquarters' => '-',
-            'code_reference' => $values['code_reference'],
-            'terms_conditions' => 1
+            'code_reference' => $values['code_reference']
         ];
 
         return Database::update(
@@ -956,6 +986,7 @@ class ProikosPlugin extends Plugin
         $nameArea = self::getAreaName($values['area']);
         $nameManagement = '-';
         $nameHeadquarters = '-';
+        $termsAccepted = !empty($values['terms_accepted']) && !empty($values['terms_version']);
         $params = [
             'user_id' => $values['user_id'],
             'lastname' => $values['lastname'],
@@ -976,7 +1007,10 @@ class ProikosPlugin extends Plugin
             'department' => $nameManagement,
             'headquarters' => $nameHeadquarters,
             'code_reference' => $values['code_reference'],
-            'terms_conditions' => 1
+            'terms_conditions' => $termsAccepted ? 1 : 0,
+            'terms_accepted_at' => $termsAccepted ? api_get_utc_datetime() : null,
+            'terms_accepted_ip' => $termsAccepted ? $this->getTermsAcceptanceIp() : null,
+            'terms_version' => $termsAccepted ? $values['terms_version'] : null,
         ];
 
         $id = Database::insert($table, $params);

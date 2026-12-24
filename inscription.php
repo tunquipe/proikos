@@ -157,7 +157,15 @@ if($action == 'second'){
     $form->addHtml('<div id="error-position-company" class="alert alert-danger" style="display: none">Debe seleccionar un puesto válido.</div>');
     $form->addHtml('<div id="error-sede-company" class="alert alert-danger" style="display: none">Debe seleccionar una sede válida.</div>');
     $form->addHidden('code_reference', $entitySelect);
-    $termsAndConditionsAccepted = isset($_POST['check_terms_and_conditions']) && $_POST['check_terms_and_conditions'] == 1;
+    // La aceptación solo vale para el PDF que se mostró: si cambió mientras se llenaba el formulario, se pide de nuevo.
+    $termsVersion = $plugin->getTermsConditionsVersion();
+    $termsAndConditionsAccepted = $termsVersion !== ''
+        && ($_POST['check_terms_and_conditions'] ?? '') === '1'
+        && ($_POST['terms_version'] ?? '') === $termsVersion;
+    if ($form->isSubmitted() && !$termsAndConditionsAccepted) {
+        $form->addHtml('<div class="alert alert-danger">'.$plugin->get_lang('TermsAndConditionsRequired').'</div>');
+    }
+    $form->addHtml('<input type="hidden" name="terms_version" value="'.$termsVersion.'">');
     $form->addHtml('<div style="display: none;" class="form-check terms_conditions_container">
                           <input name="check_terms_and_conditions" class="form-check-input" type="checkbox" value="1" id="check_terms_and_conditions" ' . ($termsAndConditionsAccepted ? 'checked' : '') . '>
                           <label class="form-check-label" for="check_terms_and_conditions">
@@ -195,6 +203,13 @@ if($action == 'second'){
 
     if ($form->validate()) {
         $values = $form->getSubmitValues(1);
+
+        // El botón deshabilitado es solo una ayuda visual; la aceptación se exige aquí.
+        if (!$termsAndConditionsAccepted) {
+            goto init_form;
+        }
+        $values['terms_accepted'] = true;
+        $values['terms_version'] = $termsVersion;
 
         // Validar instruction
         if ($values['instruction'] == '0') {

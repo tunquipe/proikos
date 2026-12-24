@@ -127,6 +127,7 @@ $strings['ContratingCompanyDetailsQuotaUpdated'] = 'La configuración de cupos f
 $strings['Company_RUC'] = 'Empresa / RUC';
 $strings['Sede'] = 'Sede';
 $strings['TermsAndConditions'] = '&nbsp; Acepto los términos y condiciones';
+$strings['TermsAndConditionsRequired'] = 'Debe leer y aceptar los términos y condiciones vigentes para registrarse.';
 $strings['PriceUnitAbr'] = 'Precio Unitario';
 $strings['ContratingCompanyUserQuotaTotalPrice'] = 'Precio Total';
 $strings['SessionCategory'] = 'Categoría de la sesión';

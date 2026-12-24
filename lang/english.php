@@ -123,6 +123,7 @@ $strings['ContratingCompanyDetailsQuotaUpdated'] = 'The quota configuration was 
 $strings['Company_RUC'] = 'Company / RUC';
 $strings['Sede'] = 'Headquarters';
 $strings['TermsAndConditions'] = 'Terms and conditions';
+$strings['TermsAndConditionsRequired'] = 'You must read and accept the current terms and conditions to register.';
 $strings['PriceUnitAbr'] = 'Unit Price';
 $strings['ContratingCompanyUserQuotaTotalPrice'] = 'Total Price';
 $strings['SessionCategory'] = 'Session category';
